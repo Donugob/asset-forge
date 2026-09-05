@@ -5,13 +5,15 @@ import { SocialFlyer } from "@/templates/image/SocialFlyer";
 import { SquarePitchFlyer } from "@/templates/image/SquarePitchFlyer";
 import { VotesphereContestantFlyer } from "@/templates/image/VotesphereContestantFlyer";
 import { validateApiKey } from "@/lib/api-auth";
+import fs from "fs";
+import path from "path";
 
-export const runtime = 'edge';
+export const runtime = 'nodejs';
 
-// We use relative path for import.meta.url so Vercel natively bundles the font file at build-time.
-// This resolves instantly on cold boot.
-const fontBoldPromise = fetch(new URL('./fonts/Montserrat-Bold.ttf', import.meta.url)).then(res => res.arrayBuffer()).catch(() => null);
-const fontRegularPromise = fetch(new URL('./fonts/Montserrat-Regular.ttf', import.meta.url)).then(res => res.arrayBuffer()).catch(() => null);
+// In Node.js, we can synchronously read the font directly from the filesystem into memory at cold boot.
+// This completely avoids any network fetching or Edge bundle limit problems.
+const fontBold = fs.readFileSync(path.join(process.cwd(), 'public/fonts/Montserrat-Bold.ttf'));
+const fontRegular = fs.readFileSync(path.join(process.cwd(), 'public/fonts/Montserrat-Regular.ttf'));
 
 export async function POST(req: NextRequest) {
   try {
@@ -40,21 +42,12 @@ export async function POST(req: NextRequest) {
       element = <SocialFlyer data={data} branding={branding} />;
     }
 
-    let cachedFontBold = await fontBoldPromise;
-    let cachedFontRegular = await fontRegularPromise;
-
-    if (!cachedFontBold || !cachedFontRegular) {
-      // Fallback
-      cachedFontBold = await fetch(new URL("https://github.com/vercel/satori/raw/main/playground/public/Roboto-Regular.ttf", "https://example.com")).then(res => res.arrayBuffer());
-      cachedFontRegular = cachedFontBold;
-    }
-
     const imageResponse = new ImageResponse(element, {
       width,
       height,
       fonts: [
-        { name: "Inter", data: cachedFontBold!, weight: 700, style: "normal" },
-        { name: "Inter", data: cachedFontRegular!, weight: 400, style: "normal" },
+        { name: "Inter", data: fontBold, weight: 700, style: "normal" },
+        { name: "Inter", data: fontRegular, weight: 400, style: "normal" },
       ],
       headers: {
         'Cache-Control': 'public, max-age=31536000, immutable',
