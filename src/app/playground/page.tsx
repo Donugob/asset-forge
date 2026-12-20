@@ -79,13 +79,13 @@ export default function Home() {
       setAvatarUrl("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=800&h=800&fit=crop");
     } else if (templateId === "votesphere_contestant") {
       setFormat("image");
-      setPrimaryColor("#2563eb");
-      setBackgroundColor("#050505");
-      setTitle("Icon of the Year");
-      setEventName("LAWSAN SE MERIT AWARDS");
+      setPrimaryColor("#876015");
+      setBackgroundColor("#ffffff");
+      setTitle("Student of the Year");
+      setEventName("LAWSA Awards 2026");
       setBrandName("Votesphere");
-      setRecipientName("Amina Bello");
-      setAvatarUrl("https://placehold.co/800x800/2563eb/white.png?text=JD");
+      setRecipientName("Adaeze Okafor");
+      setAvatarUrl("https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=800&h=1000&fit=crop");
       setLogoUrl("https://www.votesphere.com.ng/logo.png");
     }
   }, [templateId]);
@@ -247,7 +247,7 @@ export default function Home() {
                         <>
                           <option value="social_flyer">Social Media Flyer (Landscape)</option>
                           <option value="vertical_pitch">Square Pitch Flyer (Square)</option>
-                          <option value="votesphere_contestant">Votesphere Contestant (Square)</option>
+                          <option value="votesphere_contestant">Votesphere Contestant (Programme Cover · 4:5)</option>
                         </>
                       )}
                   </select>

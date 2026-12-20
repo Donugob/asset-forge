@@ -34,7 +34,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           properties: {
             template_id: { 
               type: "string", 
-              description: "The template to use. Available options: 'votesphere_contestant' (Square PNG), 'social_flyer' (Square PNG), 'vertical_pitch' (Square PNG), 'luxury_gold' (PDF), 'corporate_elegant' (PDF), 'geometric_horizon' (PDF)." 
+              description: "The template to use. Available options: 'votesphere_contestant' (Portrait 4:5 PNG), 'social_flyer' (Square PNG), 'vertical_pitch' (Square PNG), 'luxury_gold' (PDF), 'corporate_elegant' (PDF), 'geometric_horizon' (PDF)." 
             },
             format: { 
               type: "string", 
