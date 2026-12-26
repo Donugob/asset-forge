@@ -31,17 +31,113 @@ type SatoriFont = {
   style: "normal" | "italic";
 };
 
-function renderImageTemplate(
+const SUPPORTED_AVATAR_MIMES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/gif",
+  "image/webp",
+]);
+
+const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
+const AVATAR_FETCH_TIMEOUT_MS = 4500;
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  return (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host.startsWith("127.") ||
+    host.startsWith("169.254.")
+  );
+}
+
+/**
+ * Validates and pre-fetches a contestant `avatar_url` into a Satori-safe data URI.
+ * Returns `""` when empty, malformed, unreachable, or an unsupported format so
+ * `VotesphereContestantFlyer` falls back cleanly to its no-avatar watermark layout.
+ */
+async function resolveUsableAvatarUrl(rawUrl?: string): Promise<string> {
+  const trimmed = rawUrl?.trim() || "";
+  if (!trimmed) return "";
+
+  if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return "";
+  }
+
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    isPrivateOrLocalHostname(parsed.hostname)
+  ) {
+    return "";
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AVATAR_FETCH_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(parsed.toString(), {
+      method: "GET",
+      redirect: "follow",
+      signal: controller.signal,
+      headers: {
+        Accept: "image/png,image/jpeg,image/webp,image/gif,*/*;q=0.8",
+      },
+    });
+    if (!res.ok) return "";
+
+    const mime = (res.headers.get("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (!SUPPORTED_AVATAR_MIMES.has(mime)) return "";
+
+    const contentLength = Number(res.headers.get("content-length") || "0");
+    if (contentLength > MAX_AVATAR_BYTES) return "";
+
+    const arrayBuffer = await res.arrayBuffer();
+    if (
+      arrayBuffer.byteLength === 0 ||
+      arrayBuffer.byteLength > MAX_AVATAR_BYTES
+    ) {
+      return "";
+    }
+
+    const base64 = Buffer.from(arrayBuffer).toString("base64");
+    return `data:${mime === "image/jpg" ? "image/jpeg" : mime};base64,${base64}`;
+  } catch (err) {
+    console.warn("Avatar fetch failed; falling back to no-avatar layout:", err);
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function renderImageTemplate(
   payload: GeneratePayload,
   headers: Headers,
   selfHost: string,
-): ImageResponse {
+): Promise<ImageResponse> {
   const { template_id, branding, data } = payload;
   const width = 1080;
 
   if (template_id === "votesphere_contestant") {
     const { href, displayUrl } = resolveVoteUrl(data, headers, selfHost);
     const qr = createQrSvgData(href);
+    const resolvedAvatarUrl = await resolveUsableAvatarUrl(data.avatar_url);
+    const resolvedData =
+      resolvedAvatarUrl === (data.avatar_url || "")
+        ? data
+        : { ...data, avatar_url: resolvedAvatarUrl };
+
     const fonts: SatoriFont[] = [
       { name: "Fraunces", data: frauncesSemiBold, weight: 600, style: "normal" },
       { name: "Fraunces", data: frauncesExtraBold, weight: 800, style: "normal" },
@@ -53,7 +149,7 @@ function renderImageTemplate(
 
     return new ImageResponse(
       <VotesphereContestantFlyer
-        data={data}
+        data={resolvedData}
         branding={branding}
         voteUrl={href}
         displayUrl={displayUrl}
@@ -108,7 +204,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return renderImageTemplate(result.data, req.headers, req.nextUrl.host);
+    return await renderImageTemplate(result.data, req.headers, req.nextUrl.host);
   } catch (error: unknown) {
     console.error("Image Generation Error:", error);
     const errorMessage =

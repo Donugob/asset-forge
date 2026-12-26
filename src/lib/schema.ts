@@ -9,9 +9,18 @@ export const generatePayloadSchema = z.object({
     font_family: z.string().optional(),
   }).optional(),
   features: z.record(z.string(), z.boolean()).optional(),
-  data: z.record(z.string(), z.string()).refine((val) => Object.keys(val).length > 0, {
-    message: "Data payload cannot be empty",
-  }),
+  data: z
+    .record(z.string(), z.string().nullable().optional())
+    .refine((val) => Object.keys(val).length > 0, {
+      message: "Data payload cannot be empty",
+    })
+    .transform((val): Record<string, string> => {
+      const normalized: Record<string, string> = {};
+      for (const [key, value] of Object.entries(val)) {
+        normalized[key] = value ?? "";
+      }
+      return normalized;
+    }),
 });
 
 export type GeneratePayload = z.infer<typeof generatePayloadSchema>;
