@@ -1,4 +1,4 @@
-import { formatContestantName } from "@/lib/typography";
+import { fitFrauncesNameSize, formatContestantName } from "@/lib/typography";
 import { createQrSvgData, type QrSvgData } from "@/lib/qr";
 
 // Programme Cover (#FFFFFF) fixed brand palette — intentionally overrides any
@@ -83,18 +83,21 @@ export const VotesphereContestantFlyer = ({
   const qrData = qr || createQrSvgData(resolvedHref);
 
   const nameLines = splitProgrammeName(data.recipient_name || "Adaeze Okafor");
-  const longestLine = Math.max(...nameLines.map((line) => line.length));
 
   // Full-canvas typographic Programme Cover (Watermark Edition) when no avatar is provided
   if (!avatarUrl) {
-    const noAvatarNameFontSize = Math.max(
-      64,
-      Math.min(134, Math.floor(952 / (Math.max(1, longestLine) * 0.62))),
-    );
-    const noAvatarNameLineHeight = Math.round(noAvatarNameFontSize * 1.04);
+    const noAvatarNameMetrics = fitFrauncesNameSize(nameLines, {
+      maxWidth: 944,
+      minSize: 36,
+      maxSize: 134,
+      letterSpacingRatio: -0.022,
+    });
     const noAvatarCategoryFontSize = category.length > 36 ? 40 : 48;
     const noAvatarCategoryLineHeight = category.length > 36 ? 50 : 58;
-    const noAvatarCtaUrlFontSize = resolvedDisplayUrl.length > 24 ? 24 : 28;
+    const noAvatarCtaUrlFontSize = Math.max(
+      18,
+      Math.min(28, Math.floor(512 / (Math.max(1, resolvedDisplayUrl.length) * 0.62))),
+    );
 
     return (
       <div
@@ -197,6 +200,7 @@ export const VotesphereContestantFlyer = ({
                 display: "flex",
                 flexDirection: "column",
                 width: "100%",
+                maxWidth: "952px",
                 marginBottom: "34px",
               }}
             >
@@ -208,13 +212,14 @@ export const VotesphereContestantFlyer = ({
                     key={idx}
                     style={{
                       display: "flex",
+                      maxWidth: "100%",
+                      wordBreak: "break-word",
                       fontFamily: '"Fraunces", serif',
-                      fontSize: `${noAvatarNameFontSize}px`,
+                      fontSize: `${noAvatarNameMetrics.fontSize}px`,
                       fontWeight: isItalicSurname ? 700 : 800,
                       fontStyle: isItalicSurname ? "italic" : "normal",
-                      lineHeight: `${noAvatarNameLineHeight}px`,
-                      letterSpacing:
-                        noAvatarNameFontSize >= 110 ? "-3.2px" : "-2.2px",
+                      lineHeight: `${noAvatarNameMetrics.lineHeight}px`,
+                      letterSpacing: noAvatarNameMetrics.letterSpacing,
                       color: isItalicSurname ? PALETTE.brassDeep : PALETTE.ink,
                     }}
                   >
@@ -419,13 +424,17 @@ export const VotesphereContestantFlyer = ({
   }
 
   // Standard 50/50 Programme Cover when a contestant portrait avatar_url is present
-  const nameFontSize = Math.max(
-    48,
-    Math.min(86, Math.floor(448 / (Math.max(1, longestLine) * 0.62))),
-  );
-  const nameLineHeight = Math.round(nameFontSize * 1.04);
+  const portraitNameMetrics = fitFrauncesNameSize(nameLines, {
+    maxWidth: 444,
+    minSize: 24,
+    maxSize: 86,
+    letterSpacingRatio: -0.02,
+  });
 
-  const ctaUrlFontSize = resolvedDisplayUrl.length > 26 ? 20 : 24;
+  const ctaUrlFontSize = Math.max(
+    16,
+    Math.min(24, Math.floor(392 / (Math.max(1, resolvedDisplayUrl.length) * 0.62))),
+  );
 
   return (
     <div
@@ -513,6 +522,7 @@ export const VotesphereContestantFlyer = ({
               display: "flex",
               flexDirection: "column",
               width: "100%",
+              maxWidth: "448px",
               marginBottom: "24px",
             }}
           >
@@ -524,12 +534,14 @@ export const VotesphereContestantFlyer = ({
                   key={idx}
                   style={{
                     display: "flex",
+                    maxWidth: "100%",
+                    wordBreak: "break-word",
                     fontFamily: '"Fraunces", serif',
-                    fontSize: `${nameFontSize}px`,
+                    fontSize: `${portraitNameMetrics.fontSize}px`,
                     fontWeight: isItalicSurname ? 700 : 800,
                     fontStyle: isItalicSurname ? "italic" : "normal",
-                    lineHeight: `${nameLineHeight}px`,
-                    letterSpacing: "-1.6px",
+                    lineHeight: `${portraitNameMetrics.lineHeight}px`,
+                    letterSpacing: portraitNameMetrics.letterSpacing,
                     color: isItalicSurname ? PALETTE.brassDeep : PALETTE.ink,
                   }}
                 >
